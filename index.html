@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tarjeta de Lealtad | Carwash</title>
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --card-bg: #131b2e;
+      --accent: #00e5ff;
+      --accent-glow: rgba(0, 229, 255, 0.35);
+      --gold: #ffd700;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .card {
+      background: linear-gradient(145deg, #162038, #0f1626);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 400px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: -50px;
+      right: -50px;
+      width: 150px;
+      height: 150px;
+      background: var(--accent);
+      filter: blur(80px);
+      opacity: 0.2;
+      pointer-events: none;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+
+    .brand { font-weight: 800; font-size: 1.1rem; letter-spacing: 1px; color: var(--accent); }
+    .badge { background: rgba(0, 229, 255, 0.12); color: var(--accent); padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+
+    .client-info h1 { font-size: 1.5rem; margin-bottom: 4px; }
+    .client-info p { color: var(--text-muted); font-size: 0.9rem; }
+
+    .stamps-container {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 18px;
+      padding: 20px 16px;
+      margin: 24px 0;
+      text-align: center;
+    }
+
+    .stamps-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 16px; }
+
+    .stamps-grid {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stamp {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-muted);
+      transition: all 0.3s ease;
+    }
+
+    .stamp.active {
+      background: var(--accent);
+      border: 2px solid var(--accent);
+      color: #0b0f19;
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .stamp.free {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .stamp.free.active {
+      background: var(--gold);
+      color: #0b0f19;
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    }
+
+    .status-text { margin-top: 16px; font-size: 0.95rem; font-weight: 500; }
+    .status-text span { color: var(--accent); font-weight: 700; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+    .stat-value { font-size: 1.05rem; font-weight: 700; }
+
+    .btn-whatsapp {
+      display: block;
+      width: 100%;
+      background: #25D366;
+      color: #0b0f19;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 15px;
+      border-radius: 14px;
+      font-size: 1rem;
+      transition: transform 0.2s;
+    }
+
+    .btn-whatsapp:active { transform: scale(0.98); }
+
+    .loader, .error-msg { text-align: center; padding: 40px 10px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="app">
+    <div class="loader" id="loader">Cargando tu tarjeta digital...</div>
+    
+    <div id="content" style="display: none;">
+      <div class="header">
+        <div class="brand">CARWASH PRO</div>
+        <div class="badge" id="patenteBadge">---</div>
+      </div>
+
+      <div class="client-info">
+        <h1 id="clientName">Hola, Cliente</h1>
+        <p id="clientVehicle">Vehículo registrado</p>
+      </div>
+
+      <div class="stamps-container">
+        <div class="stamps-title">Progreso para tu lavado gratis</div>
+        <div class="stamps-grid" id="stampsGrid"></div>
+        <div class="status-text" id="statusText"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">Antigüedad</div>
+          <div class="stat-value" id="daysCount">0 días</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Último lavado</div>
+          <div class="stat-value" id="lastService" style="font-size: 0.85rem;">-</div>
+        </div>
+      </div>
+
+      <a href="#" id="waLink" target="_blank" class="btn-whatsapp">Agendar próximo lavado</a>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // CONFIGURACIÓN ACTUALIZADA
+    // ==========================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4oxkqsljRnxnUeHqaIkpwrNRIrInDk_wXFZ6WQJR9T6oWwQPktwzVRaUWhzB3ks59LQ/exec";
+    const TU_WHATSAPP = "56985429446";
+    // ==========================================
+
+    const params = new URLSearchParams(window.location.search);
+    const clientId = params.get('id');
+
+    const loader = document.getElementById('loader');
+    const content = document.getElementById('content');
+
+    if (!clientId) {
+      loader.innerHTML = "Escanea el código QR de tu tarjeta para ver tus puntos.";
+    } else {
+      fetch(`${SCRIPT_URL}?id=${encodeURIComponent(clientId)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) {
+            loader.innerHTML = "No encontramos esta tarjeta. Verifica tu código QR.";
+            return;
+          }
+
+          document.getElementById('patenteBadge').textContent = data.id;
+          document.getElementById('clientName').textContent = `Hola, ${data.nombre}`;
+          document.getElementById('clientVehicle').textContent = data.vehiculo;
+          document.getElementById('daysCount').textContent = `${data.dias} días con nosotros`;
+          document.getElementById('lastService').textContent = data.ultimo_servicio;
+
+          // Renderizar sellos
+          const grid = document.getElementById('stampsGrid');
+          grid.innerHTML = '';
+          for (let i = 1; i <= data.meta; i++) {
+            const stamp = document.createElement('div');
+            stamp.className = 'stamp';
+            if (i === data.meta) stamp.classList.add('free');
+            if (i <= data.lavados) {
+              stamp.classList.add('active');
+              stamp.innerHTML = i === data.meta ? '★' : '✓';
+            } else {
+              stamp.textContent = i === data.meta ? 'FREE' : i;
+            }
+            grid.appendChild(stamp);
+          }
+
+          // Texto de estado
+          const faltan = data.meta - data.lavados;
+          const statusEl = document.getElementById('statusText');
+          if (faltan <= 0) {
+            statusEl.innerHTML = `<span>¡FELICIDADES!</span> Tienes un lavado GRATIS disponible.`;
+          } else if (faltan === 1) {
+            statusEl.innerHTML = `¡Te falta solo <span>1 lavado</span> para tu premio!`;
+          } else {
+            statusEl.innerHTML = `Llevas <span>${data.lavados}</span> de ${data.meta} lavados acumulados.`;
+          }
+
+          // Link de WhatsApp dinámico
+          const mensaje = encodeURIComponent(`Hola! Soy ${data.nombre} (${data.id}), quiero agendar un lavado para mi ${data.vehiculo}.`);
+          document.getElementById('waLink').href = `https://wa.me/${TU_WHATSAPP}?text=${mensaje}`;
+
+          loader.style.display = 'none';
+          content.style.display = 'block';
+        })
+        .catch(() => {
+          loader.innerHTML = "Error de conexión. Intenta nuevamente.";
+        });
+    }
+  </script>
+</body>
+</html>
